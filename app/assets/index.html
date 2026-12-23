@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>指印工坊 · 指印 / 签名 / 承诺函合成</title>
+<style>
+  :root{
+    --bg:#0f1114; --card:#171b21; --card2:#1e242c; --line:#2a323c;
+    --tx:#e8edf3; --tx2:#93a0b0; --acc:#e0a458; --acc2:#4f9cf9;
+    --ok:#4bbf8a; --warn:#e0685f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--tx); font-size:15px; line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    padding-bottom:40px;
+  }
+  header{padding:16px 16px 10px}
+  header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.3px}
+  header h1 span{color:var(--acc)}
+  header p{margin:6px 0 0;font-size:12px;color:var(--tx2);line-height:1.6}
+  nav{position:sticky;top:0;z-index:20;display:flex;gap:6px;padding:8px 12px;
+      background:rgba(15,17,20,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--tx2);
+      padding:9px 4px;border-radius:10px;font-size:13px;font-family:inherit}
+  nav button.on{background:var(--acc);border-color:var(--acc);color:#1a1408;font-weight:600}
+  main{padding:12px}
+  section{display:none}
+  section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--tx2);letter-spacing:.5px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button.btn{
+    flex:1;min-width:110px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);
+    background:var(--card2);color:var(--tx);font-size:14px;font-family:inherit;
+  }
+  button.btn:active{transform:scale(.985)}
+  button.btn.primary{background:var(--acc);border-color:var(--acc);color:#1a1408;font-weight:600}
+  button.btn.blue{background:var(--acc2);border-color:var(--acc2);color:#04101f;font-weight:600}
+  button.btn.ghost{background:transparent}
+  button.btn[disabled]{opacity:.4}
+  .cvwrap{position:relative;background:
+    linear-gradient(45deg,#20262e 25%,transparent 25%,transparent 75%,#20262e 75%),
+    linear-gradient(45deg,#20262e 25%,#171b21 25%,#171b21 75%,#20262e 75%);
+    background-size:16px 16px;background-position:0 0,8px 8px;border-radius:10px;overflow:hidden}
+  canvas{display:block;width:100%;height:auto;touch-action:none}
+  .plain{background:#fff;border-radius:10px;overflow:hidden}
+  .hint{font-size:12px;color:var(--tx2);margin:8px 0 0;line-height:1.6}
+  .hint b{color:var(--acc);font-weight:600}
+  .ctl{margin:10px 0 2px}
+  .ctl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--tx2);margin-bottom:4px}
+  .ctl label i{font-style:normal;color:var(--tx);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;margin:0;accent-color:var(--acc);height:26px}
+  .swatches{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .sw{width:30px;height:30px;border-radius:50%;border:2px solid #3a434f}
+  .sw.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(224,164,88,.25)}
+  input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card2)}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:#232b35;color:var(--tx2);margin-left:6px}
+  .empty{padding:26px 12px;text-align:center;color:var(--tx2);font-size:12.5px}
+  .meta{font-size:11.5px;color:var(--tx2);margin-top:6px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+    background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;
+    pointer-events:none;transition:.24s;z-index:99;max-width:86vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  input[type=file]{display:none}
+  .badge{font-size:11px;color:var(--ok)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>指印工坊 <span>·</span> 指印 / 签名 / 合成</h1>
+  <p>把真实指纹纹理拍下来 → 处理成印泥质感的透明底指印 → 配上手写签名 → 贴到承诺函上导出。</p>
+</header>
+
+<nav>
+  <button id="tab-fp" class="on" data-pane="fp">① 指印</button>
+  <button id="tab-sig" data-pane="sig">② 签名</button>
+  <button id="tab-doc" data-pane="doc">③ 合成</button>
+</nav>
+
+<main>
+
+<!-- ===== 视图：指印 ===== -->
+<section id="pane-fp" class="on">
+  <div class="card">
+    <h2>1 · 拍指腹</h2>
+    <div class="row">
+      <button class="btn primary" id="btnCam">拍照 / 选图</button>
+      <input type="file" id="fileFp" accept="image/*">
+    </div>
+    <p class="hint">
+      手机后摄贴近指腹，<b>侧光</b>（让光从一侧斜着扫过来）拍，脊线才会出层次；别用闪光灯直打。
+      拍完在下面拖一个框，只框住<b>有纹理的那块</b>。
+    </p>
+    <div class="cvwrap" id="fpStage" style="margin-top:10px">
+      <canvas id="fpCanvas" width="720" height="480"></canvas>
+    </div>
+    <div class="meta" id="fpMeta">还没有选图</div>
+  </div>
+
+  <div class="card">
+    <h2>2 · 调参</h2>
+    <div class="ctl">
+      <label>脊线粗细 / 阈值 <i id="vK">0.20</i></label>
+      <input type="range" id="rK" min="0.05" max="0.45" step="0.01" value="0.20">
+    </div>
+    <div class="ctl">
+      <label>去杂（只留密集成片的指纹区） <i id="vCut">0.15</i></label>
+      <input type="range" id="rCut" min="0.05" max="0.40" step="0.01" value="0.15">
+    </div>
+    <div class="ctl">
+      <label>边缘羽化 <i id="vFe">0.55</i></label>
+      <input type="range" id="rFe" min="0" max="1" step="0.05" value="0.55">
+    </div>
+    <div class="ctl">
+      <label>墨色浓度 <i id="vDen">0.92</i></label>
+      <input type="range" id="rDen" min="0.30" max="1" step="0.02" value="0.92">
+    </div>
+    <div class="ctl">
+      <label>印泥斑驳 <i id="vBl">0.35</i></label>
+      <input type="range" id="rBl" min="0" max="1" step="0.05" value="0.35">
+    </div>
+    <div class="swatches" id="swatches">
+      <div class="sw on" data-c="#151515" style="background:#151515"></div>
+      <div class="sw" data-c="#1b2a5a" style="background:#1b2a5a"></div>
+      <div class="sw" data-c="#b02a2a" style="background:#b02a2a"></div>
+      <input type="color" id="colorPick" value="#151515">
+      <button class="btn ghost" id="btnInvert" style="flex:0 0 auto;min-width:78px;padding:7px 10px;font-size:12.5px">脊线反相</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · 结果</h2>
+    <div class="cvwrap">
+      <canvas id="outCanvas" width="360" height="240"></canvas>
+    </div>
+    <div class="meta" id="outMeta">—</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnSaveFp" disabled>存 PNG</button>
+      <button class="btn blue" id="btnAddFp" disabled>加入合成</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：签名 ===== -->
+<section id="pane-sig">
+  <div class="card">
+    <h2>手写签名（指头 / 触控笔直接写）</h2>
+    <div class="cvwrap">
+      <canvas id="sigCanvas" width="900" height="420"></canvas>
+    </div>
+    <p class="hint">横屏写更舒展。写完点「收下」，会自动裁掉四周空白。</p>
+    <div class="ctl">
+      <label>笔宽 <i id="vPen">5</i></label>
+      <input type="range" id="rPen" min="1" max="16" step="1" value="5">
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="btnUndo">撤销</button>
+      <button class="btn ghost" id="btnClear">清空</button>
+      <button class="btn primary" id="btnTakeSig">收下签名</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>签名预览（透明底）</h2>
+    <div class="cvwrap"><canvas id="sigOut" width="300" height="120"></canvas></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnSaveSig" disabled>存 PNG</button>
+      <button class="btn blue" id="btnAddSig" disabled>加入合成</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：合成 ===== -->
+<section id="pane-doc">
+  <div class="card">
+    <h2>底图</h2>
+    <div class="row">
+      <button class="btn primary" id="btnDoc">上传承诺函图片</button>
+      <button class="btn" id="btnA4">用空白 A4</button>
+      <input type="file" id="fileDoc" accept="image/*">
+    </div>
+    <p class="hint">上传打印好、签过字的承诺函照片，或先用空白 A4 排版再打印。</p>
+  </div>
+
+  <div class="card">
+    <h2>版面</h2>
+    <div class="plain">
+      <canvas id="docCanvas" width="600" height="840"></canvas>
+    </div>
+    <div class="meta" id="docMeta">还没有底图</div>
+
+    <div class="ctl">
+      <label>选中图层大小 <i id="vLw">—</i></label>
+      <input type="range" id="rLw" min="2" max="70" step="1" value="16">
+    </div>
+    <div class="ctl">
+      <label>旋转 <i id="vRot">0°</i></label>
+      <input type="range" id="rRot" min="-45" max="45" step="1" value="0">
+    </div>
+    <div class="ctl">
+      <label>不透明度 <i id="vAl">0.95</i></label>
+      <input type="range" id="rAl" min="0.2" max="1" step="0.05" value="0.95">
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="btnDel">删除选中</button>
+      <button class="btn ghost" id="btnReset">清空图层</button>
+    </div>
+    <p class="hint">直接在图上<b>拖动</b>可移动；点一下即选中。</p>
+  </div>
+
+  <div class="card">
+    <h2>导出</h2>
+    <div class="row">
+      <button class="btn primary" id="btnExportJpg">导出 JPG（推荐）</button>
+      <button class="btn" id="btnExportPng">导出 PNG</button>
+    </div>
+    <p class="hint">应用市场要求 <b>≤5MB</b> 的 png/jpg。JPG 一般 200KB 左右，够清楚。</p>
+  </div>
+</section>
+
+</main>
+<footer style="padding:18px 16px 26px;text-align:center;color:#5c6675;font-size:11.5px;line-height:1.9">
+  指印工坊 v1.0.0 · 沈诗淳 设计<br>
+  豆包制作 · 经 Termux + SSH 构建
+</footer>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 基础工具 ================= */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const smoothstep = (a,b,x) => { const t = clamp((x-a)/(b-a||1e-6),0,1); return t*t*(3-2*t); };
+let toastTimer = 0;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+function download(canvas, name, type, q){
+  type = type || "image/png";
+  // 安卓壳：走原生 MediaStore，存进 相册/Pictures/指印工坊
+  if(window.AndroidBridge && window.AndroidBridge.saveImage){
+    try{
+      const url = canvas.toDataURL(type, q);
+      const path = window.AndroidBridge.saveImage(url, name);
+      toast(path ? ("已保存 " + path) : "保存失败，检查存储权限");
+    }catch(e){
+      toast("保存失败：" + e.message);
+    }
+    return;
+  }
+  canvas.toBlob(b=>{
+    if(!b){ toast("导出失败"); return; }
+    const kb = Math.round(b.size/1024);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    toast("已保存 " + name + " · " + kb + " KB");
+  }, type, q);
+}
+
+/* ================= 图像算法 ================= */
+function meanStdMap(g, w, h, r){
+  const W = w+1, H = h+1;
+  const s  = new Float64Array(W*H);
+  const s2 = new Float64Array(W*H);
+  for(let y=0;y<h;y++){
+    let rs=0, rs2=0;
+    const ro=(y+1)*W, po=y*W;
+    for(let x=0;x<w;x++){
+      const v = g[y*w+x];
+      rs += v; rs2 += v*v;
+      s[ro+x+1]  = s[po+x+1]  + rs;
+      s2[ro+x+1] = s2[po+x+1] + rs2;
+    }
+  }
+  const mean = new Float32Array(w*h), std = new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const y0=Math.max(0,y-r), y1=Math.min(h-1,y+r);
+    for(let x=0;x<w;x++){
+      const x0=Math.max(0,x-r), x1=Math.min(w-1,x+r);
+      const A=y0*W+x0, B=y0*W+x1+1, C=(y1+1)*W+x0, D=(y1+1)*W+x1+1;
+      const n=(x1-x0+1)*(y1-y0+1);
+      const sum = s[D]-s[B]-s[C]+s[A];
+      const sq  = s2[D]-s2[B]-s2[C]+s2[A];
+      const m = sum/n;
+      const vv = Math.max(0, sq/n - m*m);
+      mean[y*w+x] = m; std[y*w+x] = Math.sqrt(vv);
+    }
+  }
+  return {mean, std};
+}
+
+function boxBlur(src, w, h, r){
+  if(r < 0.6) return Float32Array.from(src);
+  const rad = Math.max(1, Math.round(r));
+  const tmp = new Float32Array(w*h), out = new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const row = y*w; let acc=0;
+    for(let x=-rad;x<=rad;x++) acc += src[row+clamp(x,0,w-1)];
+    for(let x=0;x<w;x++){
+      tmp[row+x] = acc/(2*rad+1);
+      acc += src[row+clamp(x+rad+1,0,w-1)] - src[row+clamp(x-rad,0,w-1)];
+    }
+  }
+  for(let x=0;x<w;x++){
+    let acc=0;
+    for(let y=-rad;y<=rad;y++) acc += tmp[clamp(y,0,h-1)*w+x];
+    for(let y=0;y<h;y++){
+      out[y*w+x] = acc/(2*rad+1);
+      acc += tmp[clamp(y+rad+1,0,h-1)*w+x] - tmp[clamp(y-rad,0,h-1)*w+x];
+    }
+  }
+  return out;
+}
+
+function valueNoise(w, h, cell){
+  const gw = Math.ceil(w/cell)+2, gh = Math.ceil(h/cell)+2;
+  const grid = new Float32Array(gw*gh);
+  for(let i=0;i<grid.length;i++) grid[i] = Math.random();
+  const out = new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const gy = y/cell, y0 = Math.floor(gy), fy = gy-y0;
+    const sy = fy*fy*(3-2*fy);
+    for(let x=0;x<w;x++){
+      const gx = x/cell, x0 = Math.floor(gx), fx = gx-x0;
+      const sx = fx*fx*(3-2*fx);
+      const i00 = y0*gw+x0, i10 = i00+1, i01 = i00+gw, i11 = i01+1;
+      const a = grid[i00]*(1-sx)+grid[i10]*sx;
+      const b = grid[i01]*(1-sx)+grid[i11]*sx;
+      out[y*w+x] = a*(1-sy)+b*sy;
+    }
+  }
+  return out;
+}
+
+/* 自动裁掉透明边 */
+function trimCanvas(src, pad){
+  const w = src.width, h = src.height;
+  const d = src.getContext("2d").getImageData(0,0,w,h).data;
+  let x0=w, y0=h, x1=-1, y1=-1;
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      if(d[(y*w+x)*4+3] > 8){
+        if(x<x0)x0=x; if(x>x1)x1=x;
+        if(y<y0)y0=y; if(y>y1)y1=y;
+      }
+    }
+  }
+  if(x1 < 0) return src;
+  pad = pad || 4;
+  x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad);
+  x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+  const c = document.createElement("canvas");
+  c.width = x1-x0+1; c.height = y1-y0+1;
+  c.getContext("2d").drawImage(src, x0,y0,c.width,c.height, 0,0,c.width,c.height);
+  return c;
+}
+
+/* ================= 状态 ================= */
+const S = {
+  src: null,          // 指腹原图 canvas
+  crop: {x:.15,y:.15,w:.7,h:.7},   // 归一化裁框
+  stamp: null,        // 指印结果 canvas（透明底）
+  sig: null,          // 签名 canvas（透明底）
+  doc: null,          // 底图 canvas
+  layers: [],
+  sel: -1
+};
+const P = { invert:false, k:0.20, cut:0.15, feather:0.55, density:0.92, blotch:0.35, color:"#151515" };
+
+/* ================= Tab ================= */
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+    document.querySelectorAll("main section").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    document.getElementById("pane-"+b.dataset.pane).classList.add("on");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ================= ① 指印：选图 ================= */
+const fpCanvas = $("#fpCanvas");
+const fpCtx = fpCanvas.getContext("2d");
+
+$("#btnCam").addEventListener("click", ()=> $("#fileFp").click());
+$("#fileFp").addEventListener("change", e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = ()=>{
+    const MAX = 1500;
+    const sc = Math.min(1, MAX/Math.max(img.width, img.height));
+    const w = Math.round(img.width*sc), h = Math.round(img.height*sc);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0,0, w,h);
+    S.src = c;
+    S.crop = {x:.14,y:.14,w:.72,h:.72};
+    URL.revokeObjectURL(url);
+    $("#fpMeta").textContent = "原图 " + w + " × " + h + " px · 拖框选指腹区域";
+    drawFpStage();
+    scheduleProcess();
+  };
+  img.onerror = ()=> toast("图片读取失败");
+  img.src = url;
+});
+
+/* ---- 画原图 + 裁框 ---- */
+function drawFpStage(){
+  if(!S.src){ return; }
+  const w = S.src.width, h = S.src.height;
+  fpCanvas.width = w; fpCanvas.height = h;
+  fpCtx.clearRect(0,0,w,h);
+  fpCtx.drawImage(S.src, 0,0);
+  const c = S.crop;
+  const cx = c.x*w, cy = c.y*h, cw = c.w*w, ch = c.h*h;
+  fpCtx.save();
+  fpCtx.fillStyle = "rgba(8,10,14,.62)";
+  fpCtx.fillRect(0,0,w,h);
+  fpCtx.clearRect(cx,cy,cw,ch);
+  fpCtx.drawImage(S.src, cx,cy,cw,ch, cx,cy,cw,ch);
+  fpCtx.restore();
+  fpCtx.save();
+  fpCtx.strokeStyle = "#e0a458"; fpCtx.lineWidth = Math.max(2, w/360);
+  fpCtx.setLineDash([Math.max(6,w/60), Math.max(4,w/90)]);
+  fpCtx.strokeRect(cx,cy,cw,ch);
+  fpCtx.restore();
+}
+
+let dragCrop = false, dragStart = null;
+function canvasPos(ev, cv){
+  const r = cv.getBoundingClientRect();
+  const t = ev.touches ? ev.touches[0] : ev;
+  return { x:(t.clientX-r.left)/r.width*cv.width, y:(t.clientY-r.top)/r.height*cv.height };
+}
+fpCanvas.addEventListener("pointerdown", ev=>{
+  if(!S.src) return;
+  dragCrop = true; dragStart = canvasPos(ev, fpCanvas);
+  fpCanvas.setPointerCapture(ev.pointerId);
+});
+fpCanvas.addEventListener("pointermove", ev=>{
+  if(!dragCrop || !S.src) return;
+  const p = canvasPos(ev, fpCanvas);
+  const w = S.src.width, h = S.src.height;
+  const x0 = Math.min(dragStart.x, p.x), x1 = Math.max(dragStart.x, p.x);
+  const y0 = Math.min(dragStart.y, p.y), y1 = Math.max(dragStart.y, p.y);
+  if(x1-x0 < 12 || y1-y0 < 12) return;
+  S.crop = { x:x0/w, y:y0/h, w:(x1-x0)/w, h:(y1-y0)/h };
+  drawFpStage();
+});
+fpCanvas.addEventListener("pointerup", ev=>{
+  if(!dragCrop) return;
+  dragCrop = false;
+  scheduleProcess();
+});
+
+/* ---- 调参绑定 ---- */
+function bindRange(id, key, out, fmt){
+  const el = $(id);
+  const show = ()=>{ $(out).textContent = fmt ? fmt(P[key]) : P[key]; };
+  el.addEventListener("input", ()=>{
+    P[key] = parseFloat(el.value);
+    if(key === "k" || key === "cut") P[key] = P[key]; // 已是 0.xx
+    show(); scheduleProcess();
+  });
+  show();
+}
+bindRange("#rK","k","#vK", v=>v.toFixed(2));
+bindRange("#rCut","cut","#vCut", v=>v.toFixed(2));
+bindRange("#rFe","feather","#vFe", v=>v.toFixed(2));
+bindRange("#rDen","density","#vDen", v=>v.toFixed(2));
+bindRange("#rBl","blotch","#vBl", v=>v.toFixed(2));
+
+$("#swatches").addEventListener("click", ev=>{
+  const sw = ev.target.closest(".sw");
+  if(!sw) return;
+  document.querySelectorAll(".sw").forEach(x=>x.classList.remove("on"));
+  sw.classList.add("on");
+  P.color = sw.dataset.c;
+  $("#colorPick").value = P.color;
+  scheduleProcess();
+});
+$("#colorPick").addEventListener("input", e=>{
+  document.querySelectorAll(".sw").forEach(x=>x.classList.remove("on"));
+  P.color = e.target.value;
+  scheduleProcess();
+});
+$("#btnInvert").addEventListener("click", ()=>{
+  P.invert = !P.invert;
+  $("#btnInvert").textContent = P.invert ? "已反相" : "脊线反相";
+  scheduleProcess();
+});
+
+/* ---- 核心：生成指印 ---- */
+let rafId = 0;
+function scheduleProcess(){
+  if(!S.src){ return; }
+  if(rafId) return;
+  rafId = requestAnimationFrame(()=>{ rafId = 0; buildStamp(); });
+}
+
+function buildStamp(){
+  if(!S.src) return;
+  const sc = S.src, c = S.crop;
+  const sx = Math.round(c.x*sc.width), sy = Math.round(c.y*sc.height);
+  const sw = Math.max(16, Math.round(c.w*sc.width)), sh = Math.max(16, Math.round(c.h*sc.height));
+  const MAXW = 520;
+  const scale = Math.min(1, MAXW/Math.max(sw, sh));
+  const w = Math.max(24, Math.round(sw*scale)), h = Math.max(24, Math.round(sh*scale));
+
+  const wk = document.createElement("canvas");
+  wk.width = w; wk.height = h;
+  const wctx = wk.getContext("2d");
+  wctx.drawImage(sc, sx,sy,sw,sh, 0,0,w,h);
+  const px = wctx.getImageData(0,0,w,h).data;
+
+  // 灰度
+  const g = new Float32Array(w*h);
+  for(let i=0,p=0;i<g.length;i++,p+=4){
+    g[i] = 0.299*px[p] + 0.587*px[p+1] + 0.114*px[p+2];
+  }
+  // 局部均值 / 标准差
+  const r = clamp(Math.round(Math.min(w,h)*0.045), 4, 16);
+  const {mean, std} = meanStdMap(g, w, h, r);
+
+  // Sauvola 二值
+  const R = 128, k = P.k;
+  const bin = new Float32Array(w*h);
+  for(let i=0;i<bin.length;i++){
+    const t = mean[i] * (1 + k*(std[i]/R - 1));
+    const hit = P.invert ? (g[i] > t) : (g[i] < t);
+    bin[i] = hit ? 1 : 0;
+  }
+  // 覆盖率（去背景）
+  const covR = Math.max(6, Math.round(r*3));
+  const cov = boxBlur(bin, w, h, covR);
+  // 软化脊线：只做抗锯齿级模糊，脊线之间不能被糊平
+  const soft = boxBlur(bin, w, h, Math.max(1, Math.min(3, r*0.12)));
+  // 支撑掩膜 + 羽化
+  const c0 = P.cut, c1 = P.cut + 0.17;
+  const support = new Float32Array(w*h);
+  for(let i=0;i<support.length;i++) support[i] = smoothstep(c0, c1, cov[i]);
+  const supF = boxBlur(support, w, h, Math.max(1, P.feather*covR*0.8));
+  // 印泥斑驳
+  const noise = P.blotch > 0.001 ? valueNoise(w, h, Math.max(6, Math.round(Math.min(w,h)/22))) : null;
+
+  // 上色
+  const out = wctx.createImageData(w, h);
+  const col = P.color;
+  const cr = parseInt(col.slice(1,3),16), cg = parseInt(col.slice(3,5),16), cb = parseInt(col.slice(5,7),16);
+  let any = false;
+  for(let i=0,p=0;i<w*h;i++,p+=4){
+    let inkv = clamp((soft[i]-0.40)/0.34, 0, 1);
+    let a = inkv * supF[i] * P.density;
+    if(noise) a *= (1 - P.blotch*0.55*noise[i]);
+    a = Math.pow(clamp(a, 0, 1), 0.85);
+    if(a > 0.02) any = true;
+    out.data[p] = cr; out.data[p+1] = cg; out.data[p+2] = cb;
+    out.data[p+3] = Math.round(a*255);
+  }
+  if(!any){
+    $("#outMeta").textContent = "没提取到纹理 —— 把裁框框小一点、对准有纹理处，或调低阈值 / 点「脊线反相」";
+    S.stamp = null;
+    $("#btnSaveFp").disabled = true; $("#btnAddFp").disabled = true;
+    return;
+  }
+  wctx.putImageData(out, 0, 0);
+  const trimmed = trimCanvas(wk, 6);
+  S.stamp = trimmed;
+
+  const oc = $("#outCanvas");
+  const maxW = 360;
+  const s2 = Math.min(1, maxW/Math.max(trimmed.width, trimmed.height), 1);
+  oc.width = Math.round(trimmed.width*Math.max(s2, 0.35));
+  oc.height = Math.round(trimmed.height*Math.max(s2, 0.35));
+  const octx = oc.getContext("2d");
+  octx.clearRect(0,0,oc.width,oc.height);
+  octx.drawImage(trimmed, 0,0, oc.width, oc.height);
+
+  $("#outMeta").textContent = "指印 " + trimmed.width + " × " + trimmed.height + " px · 透明底 PNG";
+  $("#btnSaveFp").disabled = false;
+  $("#btnAddFp").disabled = false;
+}
+
+$("#btnSaveFp").addEventListener("click", ()=>{
+  if(S.stamp) download(S.stamp, "指印.png", "image/png");
+});
+$("#btnAddFp").addEventListener("click", ()=>{
+  if(!S.stamp) return;
+  addLayer(S.stamp, "指印");
+});
+
+/* ================= ② 签名 ================= */
+const sigCanvas = $("#sigCanvas");
+const sigCtx = sigCanvas.getContext("2d");
+let penW = 5, drawing = false, lastP = null;
+const strokes = [];   // 每一笔的点列，便于撤销重绘
+
+function sigClearBg(){
+  sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+  sigCtx.lineCap = "round"; sigCtx.lineJoin = "round";
+}
+function sigRedraw(){
+  sigClearBg();
+  for(const st of strokes){
+    if(st.length < 2){
+      if(st.length === 1){
+        sigCtx.beginPath();
+        sigCtx.fillStyle = "#101010";
+        sigCtx.arc(st[0].x, st[0].y, st[0].w/2, 0, Math.PI*2);
+        sigCtx.fill();
+      }
+      continue;
+    }
+    sigCtx.beginPath();
+    sigCtx.strokeStyle = "#101010"; sigCtx.lineWidth = st[0].w;
+    sigCtx.moveTo(st[0].x, st[0].y);
+    for(let i=1;i<st.length;i++) sigCtx.lineTo(st[i].x, st[i].y);
+    sigCtx.stroke();
+  }
+}
+sigClearBg();
+
+sigCanvas.addEventListener("pointerdown", ev=>{
+  ev.preventDefault();
+  sigCanvas.setPointerCapture(ev.pointerId);
+  drawing = true;
+  const p = canvasPos(ev, sigCanvas);
+  lastP = p;
+  strokes.push([{x:p.x, y:p.y, w:penW}]);
+  sigRedraw();
+});
+sigCanvas.addEventListener("pointermove", ev=>{
+  if(!drawing) return;
+  ev.preventDefault();
+  const p = canvasPos(ev, sigCanvas);
+  const cur = strokes[strokes.length-1];
+  const d = Math.hypot(p.x-lastP.x, p.y-lastP.y);
+  if(d < 1.2) return;
+  cur.push({x:p.x, y:p.y, w:penW});
+  // 增量绘制
+  sigCtx.beginPath();
+  sigCtx.strokeStyle = "#101010"; sigCtx.lineWidth = penW;
+  sigCtx.moveTo(lastP.x, lastP.y); sigCtx.lineTo(p.x, p.y);
+  sigCtx.stroke();
+  lastP = p;
+});
+function endDraw(){ drawing = false; lastP = null; }
+sigCanvas.addEventListener("pointerup", endDraw);
+sigCanvas.addEventListener("pointercancel", endDraw);
+sigCanvas.addEventListener("pointerleave", ()=>{ if(drawing) endDraw(); });
+
+$("#rPen").addEventListener("input", e=>{
+  penW = parseInt(e.target.value, 10);
+  $("#vPen").textContent = penW;
+});
+$("#btnUndo").addEventListener("click", ()=>{
+  strokes.pop(); sigRedraw(); toast("已撤销一笔");
+});
+$("#btnClear").addEventListener("click", ()=>{
+  strokes.length = 0; sigRedraw(); toast("已清空");
+});
+$("#btnTakeSig").addEventListener("click", ()=>{
+  if(!strokes.length){ toast("还没有写"); return; }
+  const c = trimCanvas(sigCanvas, 8);
+  S.sig = c;
+  const out = $("#sigOut");
+  const s = Math.min(1, 300/c.width, 120/c.height);
+  out.width = Math.max(1, Math.round(c.width*s));
+  out.height = Math.max(1, Math.round(c.height*s));
+  const o = out.getContext("2d");
+  o.clearRect(0,0,out.width,out.height);
+  o.drawImage(c, 0,0, out.width, out.height);
+  $("#btnSaveSig").disabled = false;
+  $("#btnAddSig").disabled = false;
+  toast("签名已收下 " + c.width + "×" + c.height);
+});
+$("#btnSaveSig").addEventListener("click", ()=>{
+  if(S.sig) download(S.sig, "签名.png", "image/png");
+});
+$("#btnAddSig").addEventListener("click", ()=>{
+  if(!S.sig) return;
+  addLayer(S.sig, "签名");
+});
+
+/* ================= ③ 合成 ================= */
+const docCanvas = $("#docCanvas");
+const docCtx = docCanvas.getContext("2d");
+
+$("#btnDoc").addEventListener("click", ()=> $("#fileDoc").click());
+$("#fileDoc").addEventListener("change", e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = ()=>{
+    const MAX = 2000;
+    const s = Math.min(1, MAX/Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+    const cx = c.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+    cx.drawImage(img, 0,0, c.width, c.height);
+    S.doc = c; S.layers = []; S.sel = -1;
+    URL.revokeObjectURL(url);
+    $("#docMeta").textContent = "承诺函 " + c.width + " × " + c.height + " px";
+    renderDoc(); syncSliders();
+    toast("底图已载入，去加指印和签名吧");
+  };
+  img.onerror = ()=> toast("图片读取失败");
+  img.src = url;
+});
+
+$("#btnA4").addEventListener("click", ()=>{
+  const c = document.createElement("canvas");
+  c.width = 1240; c.height = 1754;      // A4 @150dpi
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,c.width,c.height);
+  cx.strokeStyle = "#dfe3e8"; cx.lineWidth = 2; cx.setLineDash([6,6]);
+  cx.strokeRect(60,60,c.width-120,c.height-120);
+  cx.setLineDash([]);
+  cx.fillStyle = "#b9c0c9"; cx.font = "22px sans-serif"; cx.textAlign = "center";
+  cx.fillText("空白 A4（打印前把承诺函正文放在这里）", c.width/2, 110);
+  S.doc = c; S.layers = []; S.sel = -1;
+  $("#docMeta").textContent = "空白 A4 1240 × 1754 px（150dpi）";
+  renderDoc(); syncSliders();
+});
+
+function addLayer(imgCanvas, name){
+  if(!S.doc){
+    // 没有底图时自动铺 A4
+    $("#btnA4").click();
+  }
+  const relW = name === "签名" ? 0.34 : 0.18;
+  const layer = {
+    img: imgCanvas, name,
+    x: 0.5, y: name === "签名" ? 0.72 : 0.82,
+    w: relW, rot: 0, alpha: 0.95
+  };
+  S.layers.push(layer);
+  S.sel = S.layers.length-1;
+  renderDoc(); syncSliders();
+  document.querySelector('nav button[data-pane="doc"]').click();
+  toast(name + "已加入，拖动摆放");
+}
+
+function layerBox(l, docW, docH){
+  const w = l.w*docW;
+  const h = w * (l.img.height/l.img.width);
+  return { w, h };
+}
+
+function renderDoc(){
+  if(!S.doc){
+    docCanvas.width = 600; docCanvas.height = 840;
+    docCtx.fillStyle = "#0f1114"; docCtx.fillRect(0,0,600,840);
+    docCtx.fillStyle = "#5c6675"; docCtx.font = "20px sans-serif"; docCtx.textAlign = "center";
+    docCtx.fillText("先上传承诺函图片，或用空白 A4", 300, 420);
+    return;
+  }
+  const VW = 900;
+  const s = Math.min(1, VW/Math.max(S.doc.width, S.doc.height));
+  docCanvas.width = Math.round(S.doc.width*s);
+  docCanvas.height = Math.round(S.doc.height*s);
+  drawScene(docCtx, docCanvas.width, docCanvas.height);
+}
+
+function drawScene(ctx, W, H, forExport){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
+  ctx.drawImage(S.doc, 0,0, W,H);
+  S.layers.forEach((l, idx)=>{
+    const {w, h} = layerBox(l, W, H);
+    ctx.save();
+    ctx.translate(l.x*W, l.y*H);
+    ctx.rotate(l.rot*Math.PI/180);
+    ctx.globalAlpha = l.alpha;
+    ctx.drawImage(l.img, -w/2, -h/2, w, h);
+    ctx.restore();
+    if(!forExport && idx === S.sel){
+      ctx.save();
+      ctx.translate(l.x*W, l.y*H);
+      ctx.rotate(l.rot*Math.PI/180);
+      ctx.strokeStyle = "#4f9cf2"; ctx.lineWidth = 2; ctx.setLineDash([8,5]);
+      ctx.strokeRect(-w/2, -h/2, w, h);
+      ctx.restore();
+    }
+  });
+}
+
+/* 拖动 / 选中 */
+let dragging = null, dragOff = {x:0,y:0};
+function hitTest(px, py, W, H){
+  for(let i=S.layers.length-1;i>=0;i--){
+    const l = S.layers[i];
+    const {w,h} = layerBox(l, W, H);
+    const cx = l.x*W, cy = l.y*H;
+    const a = -l.rot*Math.PI/180;
+    const dx = px-cx, dy = py-cy;
+    const rx = dx*Math.cos(a) - dy*Math.sin(a);
+    const ry = dx*Math.sin(a) + dy*Math.cos(a);
+    if(Math.abs(rx) <= w/2 && Math.abs(ry) <= h/2) return i;
+  }
+  return -1;
+}
+docCanvas.addEventListener("pointerdown", ev=>{
+  if(!S.doc) return;
+  ev.preventDefault();
+  docCanvas.setPointerCapture(ev.pointerId);
+  const p = canvasPos(ev, docCanvas);
+  const idx = hitTest(p.x, p.y, docCanvas.width, docCanvas.height);
+  S.sel = idx;
+  if(idx >= 0){
+    dragging = idx;
+    const l = S.layers[idx];
+    dragOff = { x: p.x - l.x*docCanvas.width, y: p.y - l.y*docCanvas.height };
+  }
+  renderDoc(); syncSliders();
+});
+docCanvas.addEventListener("pointermove", ev=>{
+  if(dragging === null) return;
+  const p = canvasPos(ev, docCanvas);
+  const l = S.layers[dragging];
+  if(!l) return;
+  l.x = clamp((p.x-dragOff.x)/docCanvas.width, -0.2, 1.2);
+  l.y = clamp((p.y-dragOff.y)/docCanvas.height, -0.2, 1.2);
+  renderDoc();
+});
+docCanvas.addEventListener("pointerup", ()=>{ dragging = null; });
+
+function syncSliders(){
+  const l = S.layers[S.sel];
+  const dis = !l;
+  $("#rLw").disabled = dis; $("#rRot").disabled = dis; $("#rAl").disabled = dis; $("#btnDel").disabled = dis;
+  if(!l){
+    $("#vLw").textContent = "—"; $("#vRot").textContent = "0°"; $("#vAl").textContent = "0.95";
+    return;
+  }
+  $("#rLw").value = Math.round(l.w*100);
+  $("#vLw").textContent = Math.round(l.w*100) + "%";
+  $("#rRot").value = Math.round(l.rot);
+  $("#vRot").textContent = Math.round(l.rot) + "°";
+  $("#rAl").value = l.alpha;
+  $("#vAl").textContent = l.alpha.toFixed(2);
+}
+$("#rLw").addEventListener("input", e=>{
+  const l = S.layers[S.sel]; if(!l) return;
+  l.w = parseInt(e.target.value,10)/100;
+  $("#vLw").textContent = e.target.value + "%";
+  renderDoc();
+});
+$("#rRot").addEventListener("input", e=>{
+  const l = S.layers[S.sel]; if(!l) return;
+  l.rot = parseFloat(e.target.value);
+  $("#vRot").textContent = e.target.value + "°";
+  renderDoc();
+});
+$("#rAl").addEventListener("input", e=>{
+  const l = S.layers[S.sel]; if(!l) return;
+  l.alpha = parseFloat(e.target.value);
+  $("#vAl").textContent = l.alpha.toFixed(2);
+  renderDoc();
+});
+$("#btnDel").addEventListener("click", ()=>{
+  if(S.sel < 0) return;
+  S.layers.splice(S.sel,1);
+  S.sel = S.layers.length-1;
+  renderDoc(); syncSliders();
+});
+$("#btnReset").addEventListener("click", ()=>{
+  S.layers = []; S.sel = -1; renderDoc(); syncSliders();
+});
+
+/* 导出 */
+function exportDoc(type, q, name){
+  if(!S.doc){ toast("先加底图"); return; }
+  const MAX = 2400;
+  const s = Math.min(1, MAX/Math.max(S.doc.width, S.doc.height));
+  const W = Math.round(S.doc.width*s), H = Math.round(S.doc.height*s);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const cx = c.getContext("2d");
+  drawScene(cx, W, H, true);
+  download(c, name, type, q);
+}
+$("#btnExportJpg").addEventListener("click", ()=> exportDoc("image/jpeg", 0.92, "单机承诺函.jpg"));
+$("#btnExportPng").addEventListener("click", ()=> exportDoc("image/png", 1, "单机承诺函.png"));
+
+/* 初始占位 */
+renderDoc();
+</script>
+</body>
+</html>
