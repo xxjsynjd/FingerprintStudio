@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.1.0",
+  "name": "fingerprintstudio",
+  "version": "1.0.0",
+  "description": "指印工坊 HarmonyOS 版 —— 真实指纹脊线提取 + 手写签名 + 承诺函合成",
+  "main": "",
+  "author": "沈诗淳",
+  "license": "GPL-2.0-or-later",
+  "dependencies": {}
+}

@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.xxjsynjd.fingerprintstamp.madeby.doubao.designedby.shenshichun.by.termuxssh",
+    "vendor": "xxjsynjd",
+    "versionCode": 1000000,
+    "versionName": "1.0.0",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "指印工坊 · 指纹印与表格合成" },
+    { "name": "EntryAbility_desc", "value": "主入口" },
+    { "name": "EntryAbility_label", "value": "指印工坊" }
+  ]
+}

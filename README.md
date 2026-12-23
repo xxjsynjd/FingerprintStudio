@@ -32,6 +32,16 @@
 
 纹理是你的真实指纹，但**它不是纸上的墨**。正式材料如果能打印+印泥按，仍以纸面原件最稳；本工具解决的是手边没有印泥、只有手机的场景。
 
+
+## 平台
+
+| 平台 | 产物 | 说明 |
+| --- | --- | --- |
+| Android | `dist/FingerprintStudio-1.0.0.apk`（125 KB） | WebView 壳，minSdk 21 / targetSdk 34，仅 1 个权限（且仅 Android 9 及以下） |
+| HarmonyOS | `dist/FingerprintStudio-1.0.0-harmonyos-unsigned.hap`（99.7 KB） | Stage 模型，API 18 / SDK 5.1.0，**0 权限**；构建说明见 [harmonyos/README.md](harmonyos/README.md) |
+
+两个平台的页面是同一份 `index.html`，改算法时 `app/assets/index.html` 与 `harmonyos/fingerprint/entry/src/main/resources/rawfile/index.html` 要同步。
+
 ## 功能
 
 | 页 | 做什么 |
